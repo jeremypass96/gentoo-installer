@@ -32,38 +32,29 @@ if [ "$INSTALL_SONICDE" = true ]; then
 location = /var/db/repos/sonicde
 sync-type = git
 sync-uri = https://github.com/sonicde-gentoo/portage
+priority = 50
 EOF
 	emaint sync -r sonicde
 	echo "*/*::sonicde ~amd64" >/etc/portage/package.accept_keywords/00-sonicde
-	cat <<EOF >/etc/portage/package.accept_keywords/kde
-kde-plasma/*
-kde-frameworks/*
-EOF
-	emerge -qv sonicde-base/sonic-meta kde-apps/kde-apps-meta kde-apps/kdecore-meta kde-plasma/kwallet-pam kde-apps/kcalc kde-apps/kcharselect kde-apps/sweeper kde-misc/kweather sys-block/partitionmanager app-cdr/dolphin-plugins-mountiso kde-misc/kclock kde-misc/kdeconnect kde-apps/okular kde-apps/gwenview kde-apps/filelight kde-apps/ark kde-apps/ffmpegthumbs kde-apps/audiocd-kio kde-apps/kwalletmanager
+	emerge -qv sonicde-base/sonicde-meta sonicde-base/sonic-partition-manager sonicde-base/sonic-accounts-integration kde-apps/kcalc kde-apps/kcharselect kde-apps/sweeper kde-misc/kweather sys-block/partitionmanager app-cdr/dolphin-plugins-mountiso kde-misc/kclock kde-misc/kdeconnect kde-apps/okular kde-apps/gwenview kde-apps/filelight kde-apps/ark kde-apps/ffmpegthumbs kde-apps/audiocd-kio kde-apps/kwalletmanager
 
 	if ask_yes_no "Do you want Dolphin to integrate with Git repositories?" yes; then
 		emerge -qv kde-apps/dolphin-plugins-git
 	fi
 
-	mkdir -p /etc/skel/.config
-	wcurl --curl-options="--progress-bar" -o /etc/skel/.config/kdeglobals https://raw.githubusercontent.com/jeremypass96/linux-stuff/refs/heads/main/Dotfiles/config/kdeglobals
-	mkdir -p /home/"$name"/.config
-	cp -v /etc/skel/.config/kdeglobals /home/"$name"/.config/kdeglobals
-	chown "$name":"$name" /home/"$name"/.config/kdeglobals
-
 	if ask_yes_no "Do you want to install some KDE games?\n\nThis will install the following games:\n- Kapman\n- KPatience\n- KMines\n- Bomber\n- KSnakeDuel\n- Klickety\n- KBlocks\n- KDiamond\n- KBounce\n- KNetWalk\n- KBreakOut" yes; then
 		emerge -qv kde-apps/kapman kde-apps/kpat kde-apps/kmines kde-apps/bomber kde-apps/ksnakeduel kde-apps/klickety kde-apps/kblocks kde-apps/kdiamond kde-apps/kbounce kde-apps/knetwalk kde-apps/kbreakout
 	fi
 
-	# For kde-plasma/kinfocenter.
+	# For sonicde-base/sonic-system-info.
 	emerge -qv x11-apps/xdpyinfo sys-apps/pciutils
 	rc-update add power-profiles-daemon default
 
-	# For kde-frameworks/kfilemetadata.
+	# For sonicde-frameworks/sonic-frameworks-file-metadata.
 	emerge -qv app-text/catdoc
 
-	# Enable SDDM and elogind.
-	sed -i 's/DISPLAYMANAGER="xdm"/DISPLAYMANAGER="sddm"/' /etc/conf.d/display-manager
+	# Enable SonicDE login manager and elogind.
+	sed -i 's/DISPLAYMANAGER="xdm"/DISPLAYMANAGER="soniclogin"/' /etc/conf.d/display-manager
 	rc-update add display-manager default
 	rc-update add elogind boot && rc-service elogind start
 
@@ -140,6 +131,7 @@ if [ "$INSTALL_TDE" = true ]; then
 	rc-update add display-manager default
 	rc-update add elogind boot && rc-service elogind start
 	add_global_use_flag "pulseaudio pipewire"
+	# shellcheck disable=SC2154
 	emerge -qv media-video/pipewire && echo "gentoo-pipewire-launcher &" /home/"$name"/.xprofile
 	emerge -qv media-sound/pavucontrol
 fi
@@ -188,7 +180,7 @@ if [ "$DESKTOP_CHOICE" != "none" ]; then
 	rc-update add haveged boot && rc-service haveged start
 	if ask_yes_no "Enable Windows-style hardware notifications?" yes; then
 		bash "$SCRIPT_DIR"/modules/hardware-notify.sh
-		if [ "$DESKTOP_CHOICE" = "plasma" ]; then
+		if [ "$DESKTOP_CHOICE" = "sonicde" ]; then
 			echo "X-KDE-autostart-after=panel" >>"/home/$name/.config/autostart/hardware-notify.desktop"
 		fi
 	fi
