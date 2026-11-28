@@ -92,6 +92,11 @@ esac
 # AMD family selection (Radeon)
 # ---------------------------
 
+enable_amdgpu_libdrm() {
+	echo "x11-libs/libdrm video_cards_amdgpu" >/etc/portage/package.use/libdrm
+	chmod go+r /etc/portage/package.use/libdrm
+}
+
 choose_amd_family() {
 	local gpu_text="$1"
 	local family=""
@@ -103,16 +108,14 @@ choose_amd_family() {
 	if echo "$gpu_text" | grep -qi 'Cape Verde\|Pitcairn\|Tahiti\|Oland\|Hainan'; then
 		family="Southern Islands"
 		flags="radeon radeonsi"
-		echo "x11-libs/libdrm video_cards_amdgpu" >/etc/portage/package.use/libdrm
-		chmod go+r /etc/portage/package.use/libdrm
+		enable_amdgpu_libdrm
 	fi
 
 	# Sea Islands: BONAIRE, KABINI, MULLINS, KAVERI, HAWAII
 	if echo "$gpu_text" | grep -qi 'Bonaire\|Kabini\|Mullins\|Kaveri\|Hawaii'; then
 		family="Sea Islands"
-		flags="radeon radeonsi"
-		echo "x11-libs/libdrm video_cards_amdgpu" >/etc/portage/package.use/libdrm
-		chmod go+r /etc/portage/package.use/libdrm
+		flags="amdgpu radeonsi"
+		enable_amdgpu_libdrm
 	fi
 
 	if [ -n "$family" ]; then
@@ -167,10 +170,12 @@ choose_amd_family() {
 	south)
 		AMD_FAMILY="Southern Islands"
 		VIDEO_FLAGS="radeon radeonsi"
+		enable_amdgpu_libdrm
 		;;
 	sea)
 		AMD_FAMILY="Sea Islands"
-		VIDEO_FLAGS="radeon radeonsi"
+		VIDEO_FLAGS="amdgpu radeonsi"
+		enable_amdgpu_libdrm
 		;;
 	*)
 		failure "Unknown selection."
@@ -207,6 +212,7 @@ if [ "$GPU_VENDOR" = "virtualbox" ]; then
 	rc-update add virtualbox-guest-additions
 	rc-update add dbus
 	rc-service virtualbox-guest-additions start
+	# shellcheck disable=SC2154
 	gpasswd -a "$name" vboxguest
 	modprobe vboxdrv
 	echo vboxdrv >/etc/modules-load.d/virtualbox.conf
